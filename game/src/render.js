@@ -466,6 +466,45 @@ function drawGantry(ctx, seg, game) {
   ctx.restore();
 }
 
+// Floating name plate over a nearby rival, so the pack reads as named
+// racers you are hunting down rather than anonymous traffic.
+function drawRivalTag(ctx, cx, groundY, carW, rival) {
+  const label = rival.name.toUpperCase();
+  const fontPx = clamp(carW * 0.078, 11, 17);
+  ctx.font = `900 ${fontPx}px "Trebuchet MS", sans-serif`;
+  const textW = ctx.measureText(label).width;
+  const padX = fontPx * 0.85;
+  const plateW = textW + padX * 2 + fontPx * 0.9;
+  const plateH = fontPx * 1.72;
+  const plateX = clamp(cx - plateW / 2, 6, VIEW_W - plateW - 6);
+  const plateY = groundY - carW * 0.66 - plateH;
+  ctx.fillStyle = 'rgba(6,10,22,0.72)';
+  roundRect(ctx, plateX, plateY, plateW, plateH, plateH / 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = 1.2;
+  roundRect(ctx, plateX, plateY, plateW, plateH, plateH / 2);
+  ctx.stroke();
+  ctx.fillStyle = rival.def.body;
+  ctx.beginPath();
+  ctx.arc(plateX + padX * 0.82, plateY + plateH / 2, fontPx * 0.34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, plateX + padX + fontPx * 0.55, plateY + plateH / 2 + 0.5);
+  // Little stem tying the plate to the rear wing.
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(cx, plateY + plateH);
+  ctx.lineTo(cx, plateY + plateH + carW * 0.045);
+  ctx.stroke();
+}
+
 function drawParticles(ctx, game) {
   for (const p of game.particles) {
     const t = p.life / p.maxLife;
@@ -567,6 +606,9 @@ export function drawScene(ctx, game) {
           steer: rival.steerVis || 0,
           brake: !!rival.braking,
         });
+        if (destW >= 120 && game.state !== 'countdown' && game.state !== 'menu') {
+          drawRivalTag(ctx, destX, segment.p1.screen.y, destW, rival);
+        }
         ctx.globalAlpha = 1;
       }
     }
